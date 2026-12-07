@@ -1,0 +1,7 @@
+model,cv_mae,cv_mae_std,cv_rmse,cv_rmse_std,cv_r2,best_params
+Random Forest,71.38,10.31,237.35,138.47,0.296,"{'max_depth': 20, 'min_samples_leaf': 5, 'n_estimators': 400}"
+Polynomial d=2 (Ridge),73.44,12.19,243.05,154.82,0.281,{'alpha': 1000}
+Huber,74.62,10.57,244.65,136.77,0.24,"{'alpha': 1, 'epsilon': 1.75}"
+Linear (Ridge),75.04,10.51,243.39,137.27,0.25,{'alpha': 1}
+KNN,76.06,9.75,240.66,138.02,0.27,"{'n_neighbors': 11, 'weights': 'distance'}"
+RANSAC,77.43,9.66,249.85,134.08,0.196,"{'max_trials': 300, 'residual_threshold': 1.0}"
