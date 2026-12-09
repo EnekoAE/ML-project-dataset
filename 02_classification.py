@@ -59,16 +59,16 @@ print("superhost rate train:", round(y_train.mean(), 3), "test:", round(y_test.m
 
 
 num_pipe = Pipeline([
-    ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
-    ("scaler", StandardScaler()),
+    ("imputer", SimpleImputer(strategy="median", add_indicator=True)), #rellena los valores faltantes con la mediana
+    ("scaler", StandardScaler()), #estandariza los valores
 ])
 cat_pipe = Pipeline([
-    ("imputer", SimpleImputer(strategy="most_frequent")),
-    ("onehot", OneHotEncoder(handle_unknown="ignore")),
+    ("imputer", SimpleImputer(strategy="most_frequent")), # rellena los valores faltantes con el mas frequente
+    ("onehot", OneHotEncoder(handle_unknown="ignore")), #convierte cada categoria en columnas binarias
 ])
 preprocessor = ColumnTransformer([
-    ("num", num_pipe, num_cols),
-    ("cat", cat_pipe, cat_cols),
+    ("num", num_pipe, num_cols),#aplica num pipe a las columnas numericas
+    ("cat", cat_pipe, cat_cols),#aplica a las columnas categoricas cat_piope
 ])
 
 
