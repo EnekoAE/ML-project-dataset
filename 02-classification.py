@@ -1,5 +1,6 @@
 
 import os
+from re import X
 
 import joblib
 from matplotlib import pyplot as plt
@@ -7,11 +8,12 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay, accuracy_score, balanced_accuracy_score, classification_report, f1_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold, cross_validate
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import Pipeline, clone
 from sklearn.dummy import DummyClassifier
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
@@ -196,9 +198,9 @@ print(classification_report(y_test, best_model.predict(x_test),  #predice si cad
 
 
 
-
+#generamos dos graficas para ver el rendimiento en x_test e y_test
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
-ConfusionMatrixDisplay.from_estimator(best_model, X_test, y_test,
+ConfusionMatrixDisplay.from_estimator(best_model, x_test, y_test,
                                       display_labels=["Not Superhost", "Superhost"],
                                       cmap="Blues", ax=axes[0])
 axes[0].set_title("Confusion matrix (Random Forest, test)")
@@ -206,30 +208,37 @@ axes[0].set_title("Confusion matrix (Random Forest, test)")
 for name, model in final_models.items():
     if name != "Baseline":
         RocCurveDisplay.from_estimator(model, x_test, y_test, name=name, ax=axes[1])
-axes[1].plot([0, 1], [0, 1], "k--", label="Chance")
+axes[1].plot([0, 1], [0, 1], "k--", label="Chance") #dibuja la curva de cada modelo sobre test
 axes[1].set_title("ROC curves (test)")
 axes[1].legend()
 plt.tight_layout()
-plt.savefig("fig_test_cm_roc.png", dpi=200, bbox_inches="tight")
+plt.savefig("figure-test-cm-roc.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 
-pi = permutation_importance(best_model, X_test, y_test, scoring="f1",
+
+
+
+#para calcular cuanto depende el modelo de cada variable
+pi = permutation_importance(best_model, x_test, y_test, scoring="f1",
                             n_repeats=20, random_state=42, n_jobs=-1)
-importance = pd.Series(pi.importances_mean, index=X_test.columns).sort_values()
+importance = pd.Series(pi.importances_mean, index=x_test.columns).sort_values() #asocia cada caida de media a su columna
 
 importance.tail(12).plot.barh(figsize=(7, 5))
-plt.xlabel("Drop in F1 when the feature is shuffled")
+plt.xlabel("F1 score goes down when we mix up the data")
 plt.title("Permutation importance (Random Forest, test)")
 plt.tight_layout()
-plt.savefig("fig_importance.png", dpi=200, bbox_inches="tight")
+plt.savefig("figure-importance.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 
+
+
+#hacemos como otra comprobacion para ver si los modelos aguantan bien con otros datos
 cv_repeat = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=7)
 rows = []
 for name, gs in results.items():
-    scores = cross_validate(clone(gs.best_estimator_), X, y, groups=groups,
+    scores = cross_validate(clone(gs.best_estimator_), x, y, groups=groups, #creamos una copia limpia del mejo modelo de cada familia
                             cv=cv_repeat, scoring=scoring)
     row = {"model": name}
     for metric in scoring:
@@ -239,4 +248,4 @@ for name, gs in results.items():
 
 repeat_table = pd.DataFrame(rows)
 print(repeat_table.to_string(index=False))
-repeat_table.to_csv("classification_repeated_cv_results.csv", index=False)
+repeat_table.to_csv("classification-repeated-cv-results.csv", index=False)
