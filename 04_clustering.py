@@ -99,48 +99,51 @@ for k in rango_k:
     print(f"k={k} | Inertia: {inercia:,.0f} | Silhouette: {sil:.4f} | CH: {ch:,.0f} | DB: {db:.4f}")
 
 # 2. Panel de 4 gráficas lado a lado
-fig, axes = plt.subplots(1, 4, figsize=(18, 4.2))
 
-# Gráfica 1: Método del Codo
-axes[0].plot(rango_k, inercias, marker="o", color="navy", linewidth=2)
-axes[0].set_title("Elbow Method")
-axes[0].set_xlabel("Number of Clusters (k)")
-axes[0].set_ylabel("Inertia")
-axes[0].set_xticks(list(rango_k))
-axes[0].grid(True, alpha=0.3)
+fig, ax = plt.subplots(1, 4, figsize=(18, 8))
 
-# Gráfica 2: Puntuación de Silueta
-axes[1].plot(rango_k, siluetas, marker="o", color="teal", linewidth=2)
-axes[1].set_title("Silhouette Method")
-axes[1].set_xlabel("Number of Clusters (k)")
-axes[1].set_ylabel("Silhouette Score")
-axes[1].set_xticks(list(rango_k))
-axes[1].grid(True, alpha=0.3)
+ax[0].plot(rango_k, inercias, marker='o', color='navy')
+ax[0].set_title("Elbow Method")
+ax[0].set_xlabel("Number of Clusters (k)")
+ax[0].set_ylabel("Inertia")
+ax[0].set_xticks(list(rango_k))
+ax[0].grid()
 
-# Gráfica 3: Calinski-Harabasz Index
-axes[2].plot(rango_k, ch_scores, marker="o", color="darkgreen", linewidth=2)
-axes[2].set_title("Calinski-Harabasz (higher is better)")
-axes[2].set_xlabel("Number of Clusters (k)")
-axes[2].set_ylabel("CH Score")
-axes[2].set_xticks(list(rango_k))
-axes[2].grid(True, alpha=0.3)
+ax[1].plot(rango_k, siluetas, marker='o', color='teal')
+ax[1].set_title("Silhouette Method")
+ax[1].set_xlabel("Number of Clusters (k)")
+ax[1].set_ylabel("Silhouette Score")
+ax[1].set_xticks(list(rango_k))
+ax[1].grid()
 
-# Gráfica 4: Davies-Bouldin Index
-axes[3].plot(rango_k, db_scores, marker="o", color="crimson", linewidth=2)
-axes[3].set_title("Davies-Bouldin Index (lower is better)")
-axes[3].set_xlabel("Number of Clusters (k)")
-axes[3].set_ylabel("DB Index")
-axes[3].set_xticks(list(rango_k))
-axes[3].grid(True, alpha=0.3)
+ax[2].plot(rango_k, ch_scores, marker='o', color='darkgreen')
+ax[2].set_title("Calinski-Harabasz")
+ax[2].set_xlabel("Number of Clusters (k)")
+ax[2].set_ylabel("CH Score")
+ax[2].set_xticks(list(rango_k))
+ax[2].grid()
+
+ax[3].plot(rango_k, db_scores, marker='o', color='crimson')
+ax[3].set_title("Davies-Bouldin")
+ax[3].set_xlabel("Number of Clusters (k)")
+ax[3].set_ylabel("DB Index")
+ax[3].set_xticks(list(rango_k))
+ax[3].grid()
 
 plt.tight_layout()
 plt.show()
 
-# 3. Resumen del mejor k según cada métrica
-mejor_k_sil = list(rango_k)[int(np.argmax(siluetas))]
-mejor_k_ch = list(rango_k)[int(np.argmax(ch_scores))]
-mejor_k_db = list(rango_k)[int(np.argmin(db_scores))]
-print(f"Best k -> Silhouette: {mejor_k_sil} | Calinski-Harabasz: {mejor_k_ch} | Davies-Bouldin: {mejor_k_db}")
+
+# Buscamos el mejor numero de clusters para cada metrica
+
+mejor_k_sil = list(rango_k)[np.argmax(siluetas)]
+mejor_k_ch = list(rango_k)[np.argmax(ch_scores)]
+mejor_k_db = list(rango_k)[np.argmin(db_scores)]
+
+print("Best k according to Silhouette:", mejor_k_sil)
+print("Best k according to Calinski-Harabasz:", mejor_k_ch)
+print("Best k according to Davies-Bouldin:", mejor_k_db)
+
 
 #siguiente metodo, agglomerative
 # 1. Dendrograma
@@ -247,6 +250,9 @@ if len(set(etiquetas_db[mask_validos])) > 1:
 
 
 #Gausian mixture
+
+# Metodo Gaussian Mixture Models (GMM)
+
 from sklearn.mixture import GaussianMixture
 
 bics = []
@@ -254,51 +260,69 @@ aics = []
 siluetas_gmm = []
 
 
+# Probamos distintos numeros de componentes
+
 for k in rango_k:
+
     gmm = GaussianMixture(
         n_components=k,
         covariance_type="full",
         n_init=5,
-        random_state=42,
+        random_state=42
     )
-    etiquetas_gmm = gmm.fit_predict(X_scaled)
-    
+
+    gmm.fit(X_scaled)
+    etiquetas_gmm = gmm.predict(X_scaled)
+
     bic = gmm.bic(X_scaled)
     aic = gmm.aic(X_scaled)
     sil = silhouette_score(X_scaled, etiquetas_gmm)
-    
+
     bics.append(bic)
     aics.append(aic)
     siluetas_gmm.append(sil)
-    
-    print(f"k={k} | BIC: {bic:,.0f} | AIC: {aic:,.0f} | Silhouette: {sil:.4f}")
 
-# Panel de gráficas lado a lado (mismo estilo que K-Means)
-fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    print("k =", k)
+    print("BIC:", round(bic, 0))
+    print("AIC:", round(aic, 0))
+    print("Silhouette:", round(sil, 4))
 
-# Gráfica 1: Criterio BIC (equivalente al codo en GMM; más bajo es mejor)
-axes[0].plot(rango_k, bics, marker="o", color="darkorange", linewidth=2)
-axes[0].set_title("Gaussian Mixture BIC (lower is better)")
-axes[0].set_xlabel("Number of Components (k)")
-axes[0].set_ylabel("BIC")
-axes[0].set_xticks(list(rango_k))
-axes[0].grid(True, alpha=0.3)
 
-# Gráfica 2: Puntuación de Silueta
-axes[1].plot(rango_k, siluetas_gmm, marker="o", color="teal", linewidth=2)
-axes[1].set_title("GMM Silhouette Score (higher is better)")
-axes[1].set_xlabel("Number of Components (k)")
-axes[1].set_ylabel("Silhouette Score")
-axes[1].set_xticks(list(rango_k))
-axes[1].grid(True, alpha=0.3)
+# Representamos las dos graficas
+
+fig, ax = plt.subplots(1, 2, figsize=(12, 6))
+
+
+# Grafica 1: BIC
+
+ax[0].plot(rango_k, bics, marker='o', color='darkorange')
+ax[0].set_title("Gaussian Mixture BIC")
+ax[0].set_xlabel("Number of Components (k)")
+ax[0].set_ylabel("BIC")
+ax[0].set_xticks(list(rango_k))
+ax[0].grid()
+
+
+# Grafica 2: Silhouette
+
+ax[1].plot(rango_k, siluetas_gmm, marker='o', color='teal')
+ax[1].set_title("GMM Silhouette Score")
+ax[1].set_xlabel("Number of Components (k)")
+ax[1].set_ylabel("Silhouette Score")
+ax[1].set_xticks(list(rango_k))
+ax[1].grid()
 
 plt.tight_layout()
 plt.show()
 
-mejor_k_bic = list(rango_k)[int(np.argmin(bics))]
-mejor_k_sil_gmm = list(rango_k)[int(np.argmax(siluetas_gmm))]
-print(f"Best k (GMM) -> BIC mínimo: {mejor_k_bic} | Silhouette máximo: {mejor_k_sil_gmm}")
 
+# Buscamos el mejor numero de componentes
+
+mejor_k_bic = list(rango_k)[np.argmin(bics)]
+mejor_k_sil_gmm = list(rango_k)[np.argmax(siluetas_gmm)]
+
+print("Best k according to BIC:", mejor_k_bic)
+print("Best k according to Silhouette:", mejor_k_sil_gmm)
 
 
 
@@ -310,49 +334,147 @@ print(f"Best k (GMM) -> BIC mínimo: {mejor_k_bic} | Silhouette máximo: {mejor_
 
 #pca que no se si hay que hacerla
 
-from sklearn.decomposition import PCA
 
-# 1. Entrenar el modelo ganador (K-Means con k=4) y guardar la etiqueta en df
-kmeans_final = KMeans(n_clusters=4, init="k-means++", n_init=10, random_state=42)
-df["cluster"] = kmeans_final.fit_predict(X_scaled)
 
-print("\n=== TAMAÑO DE CADA CLÚSTER ===")
-print(df["cluster"].value_counts().sort_index())
 
-# 2. Perfil numérico: mediana de cada variable original por clúster
-print("\n=== PERFIL NUMÉRICO (MEDIANAS POR CLÚSTER) ===")
-perfil_num = df.groupby("cluster")[col_clustering].median().T
-print(perfil_num.round(2))
 
-# 3. Perfil categórico: distribución porcentual en cada clúster
-print("\n=== PERFIL CATEGÓRICO (% DENTRO DE CADA CLÚSTER) ===")
-for col in col_nonum:
-    print(f"\n--- {col} ---")
-    tabla_cat = pd.crosstab(df["cluster"], df[col], normalize="index") * 100
-    print(tabla_cat.round(1))
 
-# 4. Visualización final: Proyección PCA 2D + Mapa geográfico de Euskadi
-pca = PCA(n_components=2, random_state=42)
-X_pca = pca.fit_transform(X_scaled)
-var_exp = pca.explained_variance_ratio_.sum() * 100
 
-fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
 
-# Subgráfico 1: PCA 2D
-scatter1 = axes[0].scatter(X_pca[:, 0], X_pca[:, 1], c=df["cluster"], cmap="tab10", s=12, alpha=0.6)
-axes[0].set_title(f"Clústeres K-Means (k=4) en espacio PCA ({var_exp:.1f}% var.)")
-axes[0].set_xlabel("Componente Principal 1")
-axes[0].set_ylabel("Componente Principal 2")
-axes[0].legend(*scatter1.legend_elements(), title="Clúster")
-axes[0].grid(True, alpha=0.3)
 
-# Subgráfico 2: Mapa de coordenadas de Euskadi
-scatter2 = axes[1].scatter(df["longitude"], df["latitude"], c=df["cluster"], cmap="tab10", s=12, alpha=0.6)
-axes[1].set_title("Distribución geográfica de los clústeres en Euskadi")
-axes[1].set_xlabel("Longitud")
-axes[1].set_ylabel("Latitud")
-axes[1].legend(*scatter2.legend_elements(), title="Clúster")
-axes[1].grid(True, alpha=0.3)
+
+
+
+
+
+
+
+
+# Siguiente metodo BIRCH
+
+import warnings
+from sklearn.cluster import Birch
+from sklearn.exceptions import ConvergenceWarning
+from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
+
+
+# Funcion para calcular la estabilidad al cambiar el orden de los datos
+
+def birch_order_stability(t, bf, k, n_orders=30):
+    base = Birch(threshold=t, branching_factor=bf, n_clusters=k).fit_predict(X_scaled)
+
+    aris = []
+    nmis = []
+
+    for s in range(n_orders):
+        order = np.random.default_rng(s).permutation(len(X_scaled))
+        lab = np.empty(len(X_scaled), dtype=int)
+        lab[order] = Birch(threshold=t, branching_factor=bf, n_clusters=k).fit_predict(X_scaled[order])
+
+        aris.append(adjusted_rand_score(base, lab))
+        nmis.append(normalized_mutual_info_score(base, lab))
+
+    return aris, nmis
+
+
+# Probamos distintas combinaciones de threshold, branching_factor y k
+
+rows = []
+
+for t in [1.5, 2.0, 2.5, 3.0, 3.5]:
+    for bf in [50]:
+        for k in rango_k:
+            b = Birch(threshold=t, branching_factor=bf, n_clusters=k).fit(X_scaled)
+            labels = b.labels_
+
+            if len(np.unique(labels)) == k:
+                sil = silhouette_score(X_scaled, labels)
+
+                rows.append({
+                    "threshold": t,
+                    "branching_factor": bf,
+                    "k": k,
+                    "subclusters": len(b.subcluster_centers_),
+                    "silhouette": sil
+                })
+
+
+# Creamos el DataFrame y buscamos la mejor combinacion
+
+res_birch = pd.DataFrame(rows)
+
+res_birch = res_birch.sort_values("silhouette", ascending=False)
+
+mejor_birch = res_birch.iloc[0]
+
+best_th = float(mejor_birch["threshold"])
+best_bf = int(mejor_birch["branching_factor"])
+best_k = int(mejor_birch["k"])
+
+print("Best BIRCH:")
+print("Threshold:", best_th)
+print("Branching factor:", best_bf)
+print("k:", best_k)
+print("Silhouette:", round(mejor_birch["silhouette"], 4))
+
+
+# Modelo final y calculo de estabilidad
+
+birch_final = Birch(threshold=best_th, branching_factor=best_bf, n_clusters=best_k)
+etiquetas_birch = birch_final.fit_predict(X_scaled)
+
+n_iter = 30
+
+ari_scores, nmi_scores = birch_order_stability(best_th, best_bf, best_k, n_iter)
+
+print("BIRCH Stability:")
+print("ARI:", round(np.mean(ari_scores), 4), "+-", round(np.std(ari_scores), 4))
+print("NMI:", round(np.mean(nmi_scores), 4), "+-", round(np.std(nmi_scores), 4))
+
+
+# Representamos las dos graficas
+
+fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+
+# Grafica 1: Silhouette Score para cada threshold
+
+for t in [1.5, 2.0, 2.5, 3.0, 3.5]:
+    sub = res_birch[res_birch["threshold"] == t].sort_values("k")
+
+    ax[0].plot(sub["k"], sub["silhouette"], marker='o',
+               linewidth=2, label="threshold=" + str(t))
+
+ax[0].set_title("BIRCH Silhouette Score")
+ax[0].set_xlabel("Number of Clusters (k)")
+ax[0].set_ylabel("Silhouette Score")
+ax[0].set_xticks(list(rango_k))
+ax[0].legend()
+ax[0].grid(alpha=0.3)
+
+
+# Grafica 2: Stability (ARI y NMI)
+
+ax[1].plot(range(1, n_iter + 1), ari_scores, marker='o',
+           color='navy', linewidth=1.5, label='ARI')
+
+ax[1].plot(range(1, n_iter + 1), nmi_scores, marker='s',
+           color='teal', linewidth=1.5, label='NMI')
+
+ax[1].axhline(np.mean(ari_scores), color='navy',
+              linestyle='--', alpha=0.5, label='Mean ARI')
+
+ax[1].axhline(np.mean(nmi_scores), color='teal',
+              linestyle='--', alpha=0.5, label='Mean NMI')
+
+ax[1].set_ylim(0, 1.05)
+ax[1].set_xlim(1, n_iter)
+ax[1].set_title("BIRCH Stability")
+ax[1].set_xlabel("Iteration")
+ax[1].set_ylabel("Score")
+ax[1].legend()
+ax[1].grid(alpha=0.3)
 
 plt.tight_layout()
 plt.show()
