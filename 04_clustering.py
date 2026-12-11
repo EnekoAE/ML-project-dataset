@@ -63,8 +63,8 @@ def hopkins(X, portion=0.1, seed=247):
   idx = np.random.choice(n, size=m, replace=False)
   w_dist = nbrs.kneighbors(X[idx, :], 2, return_distance=True)[0][:, 1]
 
-  U = (u_dist**d).sum()
-  W = (w_dist**d).sum()
+  U = (u_dist).sum()
+  W = (w_dist).sum()
   H = U / (U + W)
   return H
 
