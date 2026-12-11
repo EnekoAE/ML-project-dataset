@@ -438,3 +438,15 @@ ax[1].grid(alpha=0.3)
 
 plt.tight_layout()
 plt.show()
+
+#Hacemos el Kmeans con 4 clusters
+km_final = KMeans(n_clusters=4, init="k-means++", n_init=10, random_state=42)
+df["cluster"] = km_final.fit_predict(X_scaled)
+
+X_orig = pd.DataFrame(imputer.transform(df[col_clustering]), columns=col_clustering)
+X_orig["cluster"] = df["cluster"]
+
+print(df["cluster"].value_counts().sort_index())
+print(X_orig.groupby("cluster").median().T.round(1))
+for col in col_nonum:
+    print(pd.crosstab(df["cluster"], df[col], normalize="index").round(2))
