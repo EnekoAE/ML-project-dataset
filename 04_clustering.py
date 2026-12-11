@@ -73,8 +73,7 @@ H = hopkins(X_scaled, portion=0.1, seed=247)
 print(f"Numero de Hopkins: {H}")
 
 
-#toca sacar el num de clusters
-
+#Hacemos el KMeans aqui
 
 rango_k = range(2, 11)  # miramos desde 2 hasta 10 clusters pq mas no
 inercias = []
@@ -98,7 +97,7 @@ for k in rango_k:
     
     print(f"k={k} | Inertia: {inercia:,.0f} | Silhouette: {sil:.4f} | CH: {ch:,.0f} | DB: {db:.4f}")
 
-# 2. Panel de 4 gráficas lado a lado
+# graficos del kmeans
 
 fig, ax = plt.subplots(1, 4, figsize=(18, 8))
 
@@ -134,19 +133,19 @@ plt.tight_layout()
 plt.show()
 
 
-# Buscamos el mejor numero de clusters para cada metrica
+# sacamos el mejor numero de clusters para cada metrica
 
 mejor_k_sil = list(rango_k)[np.argmax(siluetas)]
 mejor_k_ch = list(rango_k)[np.argmax(ch_scores)]
 mejor_k_db = list(rango_k)[np.argmin(db_scores)]
 
-print("Best k according to Silhouette:", mejor_k_sil)
-print("Best k according to Calinski-Harabasz:", mejor_k_ch)
-print("Best k according to Davies-Bouldin:", mejor_k_db)
+print("Best number of clusters according to Silhouette:", mejor_k_sil)
+print("Best number of clusters according to Calinski-Harabasz:", mejor_k_ch)
+print("Best number of clusters according to Davies-Bouldin:", mejor_k_db)
 
 
 #siguiente metodo, agglomerative
-# 1. Dendrograma
+# primero el dendrograma
 Z = linkage(X_scaled, method="ward")
 
 plt.figure(figsize=(10, 4.5))
@@ -158,7 +157,7 @@ plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 
-# 2. Evaluar Silhouette, Calinski-Harabasz y tamaño del clúster más pequeño
+#sacamos silhouette, calinski-harabasz y tamaño del clúster más pequeño
 siluetas_agg = []
 ch_agg_scores = []
 smallest_clusters = []
@@ -177,10 +176,9 @@ for k in rango_k:
     
     print(f"k={k} | Silhouette: {sil_agg:.4f} | CH: {ch_agg:,.0f} | Smallest cluster: {min_size}")
 
-# 3. Panel de 3 gráficas lado a lado
+# sacamos los graficos
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
 
-# Gráfica 1: Silhouette Score
 axes[0].plot(rango_k, siluetas_agg, marker="o", color="teal", linewidth=2)
 axes[0].set_title("Agglomerative Silhouette (higher is better)")
 axes[0].set_xlabel("Number of Clusters (k)")
@@ -188,7 +186,6 @@ axes[0].set_ylabel("Silhouette Score")
 axes[0].set_xticks(list(rango_k))
 axes[0].grid(True, alpha=0.3)
 
-# Gráfica 2: Calinski-Harabasz Index
 axes[1].plot(rango_k, ch_agg_scores, marker="o", color="darkgreen", linewidth=2)
 axes[1].set_title("Agglomerative Calinski-Harabasz (higher is better)")
 axes[1].set_xlabel("Number of Clusters (k)")
@@ -196,7 +193,6 @@ axes[1].set_ylabel("CH Score")
 axes[1].set_xticks(list(rango_k))
 axes[1].grid(True, alpha=0.3)
 
-# Gráfica 3: Smallest Cluster Size
 axes[2].plot(rango_k, smallest_clusters, marker="o", color="slateblue", linewidth=2)
 axes[2].set_title("Smallest Cluster Size")
 axes[2].set_xlabel("Number of Clusters (k)")
@@ -214,12 +210,10 @@ plt.show()
 
 #Siguiente metodo BBSCAN
 
-# 1. Gráfica k-distance para elegir 'eps' (min_samples suele ser 2 * num_columnas)
 min_samples = 2 * X_scaled.shape[1]  # 2 * 15 = 30
 nbrs = NearestNeighbors(n_neighbors=min_samples).fit(X_scaled)
 distancias, _ = nbrs.kneighbors(X_scaled)
 
-# Ordenamos la distancia al vecino número 'min_samples'
 distancias_k = np.sort(distancias[:, -1])
 
 plt.figure(figsize=(8, 4))
@@ -231,8 +225,8 @@ plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 
-# 2. Ejecutar DBSCAN (ajusta eps mirando el "codo" de la gráfica anterior)
-eps_elegido = 2.5  # <-- Cambia este valor según donde suba la curva en tu gráfico
+#ejecutar DBSCAN ajusta eps mirando el elbow de la gráfica anterior
+eps_elegido = 2.5  
 dbscan = DBSCAN(eps=eps_elegido, min_samples=min_samples)
 etiquetas_db = dbscan.fit_predict(X_scaled)
 
@@ -240,7 +234,7 @@ n_clusters_db = len(set(etiquetas_db)) - (1 if -1 in etiquetas_db else 0)
 n_ruido = list(etiquetas_db).count(-1)
 print(f"DBSCAN -> Clústeres encontrados: {n_clusters_db} | Puntos de ruido (-1): {n_ruido} ({n_ruido/len(X_scaled):.1%})")
 
-# Calcular Silueta excluyendo el ruido (solo si hay al menos 2 clústeres)
+# calcular silhouete excluyendo el ruido 
 mask_validos = etiquetas_db != -1
 if len(set(etiquetas_db[mask_validos])) > 1:
     sil_db = silhouette_score(X_scaled[mask_validos], etiquetas_db[mask_validos])
@@ -249,9 +243,7 @@ if len(set(etiquetas_db[mask_validos])) > 1:
 
 
 
-#Gausian mixture
-
-# Metodo Gaussian Mixture Models (GMM)
+#gausian mixture
 
 from sklearn.mixture import GaussianMixture
 
@@ -260,8 +252,7 @@ aics = []
 siluetas_gmm = []
 
 
-# Probamos distintos numeros de componentes
-
+# probamos distintos numeros
 for k in rango_k:
 
     gmm = GaussianMixture(
@@ -288,12 +279,10 @@ for k in rango_k:
     print("Silhouette:", round(sil, 4))
 
 
-# Representamos las dos graficas
-
+#sacamos los graficos
 fig, ax = plt.subplots(1, 2, figsize=(12, 6))
 
 
-# Grafica 1: BIC
 
 ax[0].plot(rango_k, bics, marker='o', color='darkorange')
 ax[0].set_title("Gaussian Mixture BIC")
@@ -303,7 +292,6 @@ ax[0].set_xticks(list(rango_k))
 ax[0].grid()
 
 
-# Grafica 2: Silhouette
 
 ax[1].plot(rango_k, siluetas_gmm, marker='o', color='teal')
 ax[1].set_title("GMM Silhouette Score")
@@ -316,7 +304,6 @@ plt.tight_layout()
 plt.show()
 
 
-# Buscamos el mejor numero de componentes
 
 mejor_k_bic = list(rango_k)[np.argmin(bics)]
 mejor_k_sil_gmm = list(rango_k)[np.argmax(siluetas_gmm)]
@@ -328,29 +315,7 @@ print("Best k according to Silhouette:", mejor_k_sil_gmm)
 
 
 
-
-
-
-
-#pca que no se si hay que hacerla
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# Siguiente metodo BIRCH
+# siguiente metodo BIRCH
 
 import warnings
 from sklearn.cluster import Birch
@@ -379,7 +344,7 @@ def birch_order_stability(t, bf, k, n_orders=30):
     return aris, nmis
 
 
-# Probamos distintas combinaciones de threshold, branching_factor y k
+#probamos distintos threshold, branching_factor y k
 
 rows = []
 
@@ -401,7 +366,6 @@ for t in [1.5, 2.0, 2.5, 3.0, 3.5]:
                 })
 
 
-# Creamos el DataFrame y buscamos la mejor combinacion
 
 res_birch = pd.DataFrame(rows)
 
@@ -420,7 +384,6 @@ print("k:", best_k)
 print("Silhouette:", round(mejor_birch["silhouette"], 4))
 
 
-# Modelo final y calculo de estabilidad
 
 birch_final = Birch(threshold=best_th, branching_factor=best_bf, n_clusters=best_k)
 etiquetas_birch = birch_final.fit_predict(X_scaled)
@@ -434,11 +397,9 @@ print("ARI:", round(np.mean(ari_scores), 4), "+-", round(np.std(ari_scores), 4))
 print("NMI:", round(np.mean(nmi_scores), 4), "+-", round(np.std(nmi_scores), 4))
 
 
-# Representamos las dos graficas
-
+#sacamos las graficas
 fig, ax = plt.subplots(1, 2, figsize=(14, 5))
 
-# Grafica 1: Silhouette Score para cada threshold
 
 for t in [1.5, 2.0, 2.5, 3.0, 3.5]:
     sub = res_birch[res_birch["threshold"] == t].sort_values("k")
@@ -454,7 +415,6 @@ ax[0].legend()
 ax[0].grid(alpha=0.3)
 
 
-# Grafica 2: Stability (ARI y NMI)
 
 ax[1].plot(range(1, n_iter + 1), ari_scores, marker='o',
            color='navy', linewidth=1.5, label='ARI')
